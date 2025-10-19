@@ -1,0 +1,559 @@
+// EduBot AI School Management System - Complete Database Schema
+// Version 1.2 - Technical Specification Implementation
+// 26 Entities with Proper Relationships and Constraints
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Enums for Role-based Access Control
+enum UserRole {
+  KURIKULUM
+  GURU
+  SISWA
+}
+
+enum AttendanceStatus {
+  HADIR
+  IZIN
+  ALPHA
+}
+
+enum TaskStatus {
+  PENDING
+  DONE
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ChatType {
+  CONSULTATION
+  EDUCHAT
+}
+
+enum RoomType {
+  KELAS
+  MAPEL
+  BEBAS
+}
+
+// 1. User - Authentication Base for all roles
+model User {
+  id        Int      @id @default(autoincrement())
+  nama      String
+  username  String   @unique
+  password  String
+  role      UserRole
+  email     String   @unique
+  phone     String?
+  createdAt DateTime @default(now()) @map("create_at")
+
+  // Relationships
+  siswa Siswa?
+  guru  Guru?
+  absensi Absensi[]
+  notes  Notes[]
+  ruangDiskusi RuangDiskusi[]
+  chatAI ChatAI[]
+  approval Approval[]
+  accounts Account[]
+  sessions Session[]
+
+  @@map("user")
+}
+
+// 2. Siswa - Student Profile
+model Siswa {
+  id       Int    @id @default(autoincrement())
+  idUser   Int    @unique @map("id_user")
+  nisn     String @unique
+  nama     String
+  noOrtu   String? @map("no_ortu")
+  minat    String?
+  bakat    String?
+  score    Int?
+
+  // Relationships
+  user             User         @relation(fields: [idUser], references: [id], onDelete: Cascade)
+  kelasAsKetua     Kelas?       @relation("KetuaKelas")
+  nilai            Nilai[]
+  tugas            Tugas[]
+  notes            Notes[]
+  pribadi          Pribadi[]
+  achievement      Achievement[]
+  modulTest        ModulTest[]
+  laporanBelajar   LaporanBelajar[]
+  tugasHistory     TugasHistory[]
+
+  @@map("siswa")
+}
+
+// 3. Guru - Teacher Profile
+model Guru {
+  id        Int    @id @default(autoincrement())
+  idUser    Int    @unique @map("id_user")
+  nama      String
+  rombel    String
+  mapel     String // String array or enum based on implementation
+  walikelas Boolean @default(false)
+
+  // Relationships
+  user             User         @relation(fields: [idUser], references: [id], onDelete: Cascade)
+  pengajar         Pengajar[]
+  rpp              RPP[]
+  bankSoal         BankSoal[]
+  silabus          Silabus[]
+  rekap            Rekap[]
+
+  @@map("guru")
+}
+
+// 4. Kelas - Class Entity
+model Kelas {
+  id            Int    @id @default(autoincrement())
+  namaKelas     String @map("nama_kelas")
+  rombel        String
+  idKetuaKelas  Int?   @unique @map("id_ketua_kelas")
+
+  // Relationships
+  ketuaKelas     Siswa?       @relation("KetuaKelas", fields: [idKetuaKelas], references: [id])
+  pengajar       Pengajar[]
+  modul          Modul[]
+  jadwal         Jadwal[]
+  jadwalModul    JadwalModul[]
+  ruangDiskusi   RuangDiskusi[]
+
+  @@map("kelas")
+}
+
+// 5. Mapel - Subject Entity
+model Mapel {
+  id        Int    @id @default(autoincrement())
+  namaMapel String @map("nama_mapel")
+  rombel    String
+
+  // Relationships
+  pengajar       Pengajar[]
+  modul          Modul[]
+  rpp            RPP[]
+  nilai          Nilai[]
+  tugas          Tugas[]
+  bankSoal       BankSoal[]
+  silabus        Silabus[]
+  rekap          Rekap[]
+  jadwal         Jadwal[]
+  laporanBelajar LaporanBelajar[]
+
+  @@map("mapel")
+}
+
+// 6. Pengajar - Junction Table for Teacher-Subject-Class Assignment
+model Pengajar {
+  id         Int      @id @default(autoincrement())
+  idGuru     Int      @map("id_guru")
+  idMapel    Int      @map("id_mapel")
+  idKelas    Int      @map("id_kelas")
+  dateMasuk  DateTime @map("date_masuk") @default(now())
+  dateResign DateTime? @map("date_resign")
+
+  // Relationships
+  guru  Guru  @relation(fields: [idGuru], references: [id], onDelete: Cascade)
+  mapel Mapel @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+  kelas Kelas @relation(fields: [idKelas], references: [id], onDelete: Cascade)
+  jadwal Jadwal[]
+
+  @@unique([idGuru, idMapel, idKelas])
+  @@map("pengajar")
+}
+
+// 7. Modul - Learning Materials
+model Modul {
+  id         Int      @id @default(autoincrement())
+  idKelas    Int      @map("id_kelas")
+  kategori   String
+  idMapel    Int      @map("id_mapel")
+  judul      String
+  materi     String
+  text       String
+  rangkuman  String?
+  tglPembuat DateTime @default(now()) @map("tgl_pembuat")
+
+  // Relationships
+  kelas       Kelas        @relation(fields: [idKelas], references: [id], onDelete: Cascade)
+  mapel       Mapel        @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+  modulTest   ModulTest[]
+  jadwalModul JadwalModul[]
+
+  @@map("modul")
+}
+
+// 8. RPP - Lesson Plans
+model RPP {
+  id       Int    @id @default(autoincrement())
+  idMapel  Int    @map("id_mapel")
+  idGuru   Int    @map("id_guru")
+  tujuan   String
+  capaian  String
+  materi   String
+  tugas    String
+
+  // Relationships
+  mapel Mapel @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+  guru  Guru  @relation(fields: [idGuru], references: [id], onDelete: Cascade)
+
+  @@unique([idMapel, idGuru])
+  @@map("rpp")
+}
+
+// 9. Nilai - Student Grades
+model Nilai {
+  id            Int    @id @default(autoincrement())
+  idSiswa       Int    @map("id_siswa")
+  idMapel       Int    @map("id_mapel")
+  semester      Int
+  nilaiP        Float  @map("nilai_p")
+  nilaiK        Float  @map("nilai_k")
+  nilaiUts      Float  @map("nilai_uts")
+  nilaiUas      Float  @map("nilai_uas")
+  nilaiTugas    Float  @map("nilai_tugas")
+  nilaiPancasila Float @map("nilai_pancasila")
+  score         Float
+
+  // Relationships
+  siswa Siswa @relation(fields: [idSiswa], references: [id], onDelete: Cascade)
+  mapel Mapel @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+
+  @@unique([idSiswa, idMapel, semester])
+  @@map("nilai")
+}
+
+// 10. Absensi - Attendance Records
+model Absensi {
+  id     Int             @id @default(autoincrement())
+  idUser Int             @map("id_user")
+  tanggal DateTime       @default(now())
+  status AttendanceStatus
+  date   DateTime        @default(now())
+
+  // Relationships
+  user User @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@map("absensi")
+}
+
+// 11. Tugas - Assignments
+model Tugas {
+  id        Int       @id @default(autoincrement())
+  idSiswa   Int       @map("id_siswa")
+  idMapel   Int       @map("id_mapel")
+  jadwal    DateTime
+  topik     String
+  tanggal   DateTime  @default(now())
+  keterangan String?
+  deadline  DateTime
+  kategori  String
+  status    TaskStatus @default(PENDING)
+  score     Int?
+
+  // Relationships
+  siswa        Siswa         @relation(fields: [idSiswa], references: [id], onDelete: Cascade)
+  mapel        Mapel         @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+  tugasHistory TugasHistory[]
+
+  @@map("tugas")
+}
+
+// 12. Notes - Academic/Supervision Notes
+model Notes {
+  id       Int      @id @default(autoincrement())
+  idSiswa  Int      @map("id_siswa")
+  idUser   Int      @map("id_user")
+  jadwal   DateTime
+  topik    String
+  tanggal  DateTime @default(now())
+  pesan    String
+
+  // Relationships
+  siswa Siswa @relation(fields: [idSiswa], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@map("notes")
+}
+
+// 13. BankSoal - Question Bank
+model BankSoal {
+  id          Int      @id @default(autoincrement())
+  idMapel     Int      @map("id_mapel")
+  idGuru      Int      @map("id_guru")
+  kodeSoal    String   @unique @map("kode_soal")
+  pertanyaan  String
+  image       String?  // URL to image
+  kunciJawaban String  @map("kunci_jawaban")
+
+  // Relationships
+  mapel     Mapel      @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+  guru      Guru       @relation(fields: [idGuru], references: [id], onDelete: Cascade)
+  soalTest  SoalTest[]
+
+  @@map("bank_soal")
+}
+
+// 14. RuangDiskusi - Discussion Rooms
+model RuangDiskusi {
+  id      Int      @id @default(autoincrement())
+  idRuang Int      @unique @map("id_ruang")
+  idUser  Int      @map("id_user")
+  members String   // JSON or comma-separated
+  pesan   String
+  type    RoomType @default(BEBAS)
+
+  // Relationships
+  user  User  @relation(fields: [idUser], references: [id], onDelete: Cascade)
+  kelas Kelas[]
+
+  @@map("ruang_diskusi")
+}
+
+// 15. ChatAI - AI Chat Logs
+model ChatAI {
+  id        Int      @id @default(autoincrement())
+  idRuangAi Int      @map("id_ruang_AI")
+  idUser    Int      @map("id_user")
+  type      ChatType
+  chat      String
+  keterangan String?
+  createdAt DateTime @default(now()) @map("create_at")
+
+  // Relationships
+  user User  @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@map("chat_ai")
+}
+
+// 16. Pribadi - Personal Interest/Talent Analysis
+model Pribadi {
+  id         Int    @id @default(autoincrement())
+  idSiswa    Int    @map("id_siswa")
+  minat      String
+  bakat      String
+  keterangan String?
+
+  // Relationships
+  siswa Siswa @relation(fields: [idSiswa], references: [id], onDelete: Cascade)
+
+  @@map("pribadi")
+}
+
+// 17. Achievement - Student Achievement Points
+model Achievement {
+  id         Int    @id @default(autoincrement())
+  idSiswa    Int    @map("id_siswa")
+  scoreTotal Float  @map("score_total")
+  keterangan String?
+
+  // Relationships
+  siswa Siswa @relation(fields: [idSiswa], references: [id], onDelete: Cascade)
+
+  @@map("achievement")
+}
+
+// 18. ModulTest - Module Test Results
+model ModulTest {
+  id          Int   @id @default(autoincrement())
+  idModul     Int   @map("id_modul")
+  idSoal      Int   @map("id_soal")
+  idSiswa     Int   @map("id_siswa")
+  benar       Int
+  salah       Int
+  pengulangan Int
+
+  // Relationships
+  modul Modul @relation(fields: [idModul], references: [id], onDelete: Cascade)
+  siswa Siswa @relation(fields: [idSiswa], references: [id], onDelete: Cascade)
+
+  @@unique([idModul, idSoal, idSiswa])
+  @@map("modul_test")
+}
+
+// 19. LaporanBelajar - Daily Learning Reports
+model LaporanBelajar {
+  id           Int      @id @default(autoincrement())
+  idSiswa      Int      @map("id_siswa")
+  idMapel      Int      @map("id_mapel")
+  idJadwalModul Int     @map("id_jadwal_modul")
+  materi       String
+  text         String
+  status       String
+  createdAt    DateTime @default(now()) @map("create_at")
+
+  // Relationships
+  siswa Siswa @relation(fields: [idSiswa], references: [id], onDelete: Cascade)
+  mapel Mapel @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+
+  @@map("laporan_belajar")
+}
+
+// 20. JadwalModul - Module Scheduling
+model JadwalModul {
+  id        Int      @id @default(autoincrement())
+  idModul   Int      @map("id_modul")
+  idKelas   Int      @map("id_kelas")
+  keterangan String
+  date      DateTime @default(now())
+
+  // Relationships
+  modul Modul @relation(fields: [idModul], references: [id], onDelete: Cascade)
+  kelas Kelas @relation(fields: [idKelas], references: [id], onDelete: Cascade)
+
+  @@map("jadwal_modul")
+}
+
+// 21. Jadwal - Class Schedule
+model Jadwal {
+  id        Int      @id @default(autoincrement())
+  idMapel   Int      @map("id_mapel")
+  idKelas   Int      @map("id_kelas")
+  idGuru    Int      @map("id_guru")
+  dateEven  DateTime @map("date_even") @default(now())
+
+  // Relationships
+  mapel Mapel @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+  kelas Kelas @relation(fields: [idKelas], references: [id], onDelete: Cascade)
+  pengajar Pengajar[]
+
+  @@map("jadwal")
+}
+
+// 22. Silabus - Syllabus Details
+model Silabus {
+  id         Int    @id @default(autoincrement())
+  idGuru     Int    @map("id_guru")
+  idMapel    Int    @map("id_mapel")
+  semester   String
+  rombel     String
+  kategori   String
+  alur       String
+  ppp        String
+  indikator  String
+  tujuan     String
+  fase       String
+
+  // Relationships
+  guru  Guru  @relation(fields: [idGuru], references: [id], onDelete: Cascade)
+  mapel Mapel @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+
+  @@unique([idGuru, idMapel, semester])
+  @@map("silabus")
+}
+
+// 23. Rekap - Teaching Recapitulation
+model Rekap {
+  id              Int      @id @default(autoincrement())
+  idMapel         Int      @map("id_mapel")
+  idGuru          Int      @map("id_guru")
+  jadwalProgram   String   @map("jadwal_program")
+  pelaksanaan     DateTime @default(now())
+
+  // Relationships
+  mapel Mapel @relation(fields: [idMapel], references: [id], onDelete: Cascade)
+  guru  Guru  @relation(fields: [idGuru], references: [id], onDelete: Cascade)
+
+  @@map("rekap")
+}
+
+// 24. SoalTest - Test Question Results
+model SoalTest {
+  id          Int      @id @default(autoincrement())
+  idSoal      Int      @map("id_soal")
+  benar       Int
+  salah       Int
+  pengulangan Int
+  penjelasan  String
+  score       Int
+  createdAt   DateTime @default(now()) @map("create_at")
+
+  // Relationships
+  bankSoal BankSoal @relation(fields: [idSoal], references: [id], onDelete: Cascade)
+
+  @@map("soal_test")
+}
+
+// 25. TugasHistory - Assignment Submission History
+model TugasHistory {
+  id          Int      @id @default(autoincrement())
+  idTugas     Int      @map("id_tugas")
+  idSiswa     Int      @map("id_siswa")
+  pengumpulan DateTime @default(now())
+  date        DateTime @default(now())
+  score       Int
+
+  // Relationships
+  tugas Tugas @relation(fields: [idTugas], references: [id], onDelete: Cascade)
+  siswa Siswa @relation(fields: [idSiswa], references: [id], onDelete: Cascade)
+
+  @@unique([idTugas, idSiswa])
+  @@map("tugas_history")
+}
+
+// 26. Approval - Approval Workflow
+model Approval {
+  id     Int            @id @default(autoincrement())
+  idUser Int             @map("id_user")
+  idData Int             @map("id_data")
+  title  String
+  status ApprovalStatus @default(PENDING)
+
+  // Relationships
+  user User @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@map("approval")
+}
+
+// NextAuth.js Required Tables
+model Account {
+  id                String  @id @default(cuid())
+  userId            Int     @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("account")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       Int      @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_token")
+}

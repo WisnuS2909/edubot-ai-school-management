@@ -1,117 +1,84 @@
-# Project Requirements Document: codeguide-starter
-
----
+# Project Requirements Document (PRD) for EduBot AI-Powered School Management System
 
 ## 1. Project Overview
+EduBot is a web-based school management system that uses AI assistance to simplify curriculum planning, scheduling, grading, and communication for three main user roles: Kurikulum (Curriculum Planners), Guru (Teachers), and Siswa (Students). It solves the common problem of fragmented tools and manual processes by offering a unified platform where administrators can design teaching plans, teachers can manage classes and grades, and students can view materials and progress reports.
 
-The **codeguide-starter** project is a boilerplate web application that provides a ready-made foundation for any web project requiring secure user authentication and a post-login dashboard. It sets up the common building blocks—sign-up and sign-in pages, API routes to handle registration and login, and a simple dashboard interface driven by static data. By delivering this skeleton, it accelerates development time and ensures best practices are in place from day one.
-
-This starter kit is being built to solve the friction developers face when setting up repeated common tasks: credential handling, session management, page routing, and theming. Key objectives include: 1) delivering a fully working authentication flow (registration & login), 2) providing a gated dashboard area upon successful login, 3) establishing a clear, maintainable project structure using Next.js and TypeScript, and 4) demonstrating a clean theming approach with global and section-specific CSS. Success is measured by having an end-to-end login journey in under 200 lines of code and zero runtime type errors.
-
----
+The system is being built to accelerate administrative workflows, improve data accuracy, and provide value-added AI features—like automated schedule generation and an AI-powered chat assistant (EduChat)—that help users make smarter decisions. Success will be measured by on-time feature delivery, secure role-based access, sub-2-second page loads, and positive user feedback on AI-powered functionalities.
 
 ## 2. In-Scope vs. Out-of-Scope
 
-### In-Scope (Version 1)
-- User registration (sign-up) form with validation
-- User login (sign-in) form with validation
-- Next.js API routes under `/api/auth/route.ts` handling:
-  - Credential validation
-  - Password hashing (e.g., bcrypt)
-  - Session creation or JWT issuance
-- Protected dashboard pages under `/dashboard`:
-  - `layout.tsx` wrapping dashboard content
-  - `page.tsx` rendering static data from `data.json`
-- Global application layout in `/app/layout.tsx`
-- Basic styling via `globals.css` and `dashboard/theme.css`
-- TypeScript strict mode enabled
+### In-Scope (Version 1)  
+- User Authentication & Role Management (Kurikulum, Guru, Siswa) using JWT or NextAuth.  
+- Role-Based Dashboards with dynamic sidebars and navigation.  
+- CRUD Interfaces for core entities: Students, Teachers, Classes, Subjects, Modules.  
+- Scheduling & Curriculum Planning: manual and AI-assisted timetable generation.  
+- Assessment & Reporting: grade entry, average calculations, report card export, revision requests.  
+- AI-Powered EduChat: chat interface backed by Gemini API with exponential backoff.  
+- File Management: upload/download lesson plans, RPPs, assignments via Google Cloud Storage or Firebase.  
+- Third-Party Integrations: Redis caching for schedules/leaderboards; basic FCM or WhatsApp notifications.  
+- Theming: light/dark modes, responsive UI with Shadcn UI & Tailwind CSS.  
+- Containerization: Docker setup for consistent dev and production environments.  
 
-### Out-of-Scope (Later Phases)
-- Integration with a real database (PostgreSQL, MongoDB, etc.)
-- Advanced authentication flows (password reset, email verification, MFA)
-- Role-based access control (RBAC)
-- Multi-tenant or white-label theming
-- Unit, integration, or end-to-end testing suites
-- CI/CD pipeline and production deployment scripts
-
----
+### Out-of-Scope (Future Phases)  
+- Real-Time WebSockets for live chat or presence indicators.  
+- Mobile-Native Apps (iOS/Android).  
+- Multi-Language or Localization support.  
+- Advanced Analytics Dashboard (beyond basic charts).  
+- Parent/Guardian Portal.  
+- Offline mode or PWA capabilities.  
+- Marketplace or third-party plugin ecosystem.  
 
 ## 3. User Flow
+A new user visits the public landing page and chooses to Sign Up or Sign In. Upon providing email and password (or OAuth), the system creates a session that embeds their assigned role (KURIKULUM, GURU, SISWA). After authentication, they are redirected to a role-specific dashboard. The sidebar renders only the menu items relevant to their permissions—for example, Kurikulum sees “Manage Curriculum” and “Generate Schedule,” while Siswa sees “My Classes” and “My Grades.”
 
-A new visitor lands on the root URL and sees a welcome page with options to **Sign Up** or **Sign In**. If they choose Sign Up, they fill in their email, password, and hit “Create Account.” The form submits to `/api/auth/route.ts`, which hashes the password, creates a new user session or token, and redirects them to the dashboard. If any input is invalid, an inline error message explains the issue (e.g., “Password too short”).
-
-Once authenticated, the user is taken to the `/dashboard` route. Here they see a sidebar or header defined by `dashboard/layout.tsx`, and the main panel pulls in static data from `data.json`. They can log out (if that control is present), but otherwise their entire session is managed by server-side cookies or tokens. Returning users go directly to Sign In, submit credentials, and upon success they land back on `/dashboard`. Any unauthorized access to `/dashboard` redirects back to Sign In.
-
----
+From the dashboard, users click on a module: Kurikulum can create new subjects, configure RPP documents, or request AI-assisted timetables. Teachers navigate to “My Classes” to enter grades or open the EduChat interface for student Q&A. Students go to “Assignments” to upload homework or “Analytics” to view their performance charts. All data operations go through secure API routes that enforce role-based access control on the server.
 
 ## 4. Core Features
-
-- **Sign-Up Page (`/app/sign-up/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Sign-In Page (`/app/sign-in/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Authentication API (`/app/api/auth/route.ts`)**: Handles both registration and login based on HTTP method, integrates password hashing (bcrypt) and session or JWT logic.
-- **Global Layout (`/app/layout.tsx` + `globals.css`)**: Shared header, footer, and CSS resets across all pages.
-- **Dashboard Layout (`/app/dashboard/layout.tsx` + `dashboard/theme.css`)**: Sidebar or top nav for authenticated flows, section-specific styling.
-- **Dashboard Page (`/app/dashboard/page.tsx`)**: Reads `data.json`, renders it as cards or tables.
-- **Static Data Source (`/app/dashboard/data.json`)**: Example dataset to demo dynamic rendering.
-- **TypeScript Configuration**: `tsconfig.json` with strict mode and path aliases (if any).
-
----
+- **Authentication & Role Management:** Sign-up/sign-in, session tokens, role-based access control (RBAC).  
+- **Dashboards & Navigation:** Dynamic sidebar, responsive layouts per role.  
+- **Entity Management (CRUD):** Students, Teachers, Classes, Subjects, Modules.  
+- **Scheduling & Curriculum Planning:** Manual drag-and-drop and AI-assisted schedule generation.  
+- **Assessment & Reporting:** Grade entry forms, average calculations, report card exports, revision workflows.  
+- **EduChat (AI-Powered Chat):** Interactive chat UI, back-end integration with Gemini API, message history.  
+- **File Storage:** Upload/download RPP and assignment files, version control, secure URLs.  
+- **Notifications & Caching:** Redis for session and schedule caching; FCM/WhatsApp for alerts.  
+- **Theming & UI Components:** Light/dark mode, Shadcn UI components library, Tailwind CSS styling.  
+- **DevOps & Containerization:** Docker Compose for local development and production parity.
 
 ## 5. Tech Stack & Tools
-
-- **Framework**: Next.js (App Router) for file-based routing, SSR/SSG, and API routes.
-- **Language**: TypeScript for type safety.
-- **UI Library**: React 18 for component-based UI.
-- **Styling**: Plain CSS via `globals.css` (global reset) and `theme.css` (sectional styling). Can easily migrate to CSS Modules or Tailwind in the future.
-- **Backend**: Node.js runtime provided by Next.js API routes.
-- **Password Hashing**: bcrypt (npm package).
-- **Session/JWT**: NextAuth.js or custom JWT logic (to be decided in implementation).
-- **IDE & Dev Tools**: VS Code with ESLint, Prettier extensions. Optionally, Cursor.ai for AI-assisted coding.
-
----
+- **Frontend:** Next.js (App Router), TypeScript, Shadcn UI, Tailwind CSS.  
+- **Authentication:** NextAuth.js or custom JWT strategy with RBAC middleware.  
+- **Backend & API:** Next.js API Routes (Node.js + TypeScript).  
+- **Database & ORM:** PostgreSQL + Prisma ORM (26-entity schema).  
+- **AI Integration:** Gemini API (Google’s LLM), with exponential backoff logic in `/lib/gemini.ts`.  
+- **Cache & Storage:** Redis (`/lib/redis.ts`) for caching; Google Cloud Storage or Firebase Storage (`/lib/storage.ts`).  
+- **Notifications:** FCM or WhatsApp API clients.  
+- **Containerization:** Docker & Docker Compose.  
+- **IDE Plugins (Optional):** Cursor for code AI assistance, Windsurf for in-editor documentation.
 
 ## 6. Non-Functional Requirements
-
-- **Performance**: Initial page load under 200 ms on a standard broadband connection. API responses under 300 ms.
-- **Security**:
-  - HTTPS only in production.
-  - Proper CORS, CSRF protection for API routes.
-  - Secure password storage (bcrypt with salt).
-  - No credentials or secrets checked into version control.
-- **Scalability**: Structure must support adding database integration, caching layers, and advanced auth flows without rewiring core app.
-- **Usability**: Forms should give real-time feedback on invalid input. Layout must be responsive (mobile > 320 px).
-- **Maintainability**: Code must adhere to TypeScript strict mode. Linting & formatting enforced by ESLint/Prettier.
-
----
+- **Performance:** API responses <200ms for standard CRUD; initial page load <2s on 3G.  
+- **Security:** HTTPS everywhere; secure JWT storage; server-side validation; RBAC enforced on all endpoints.  
+- **Scalability:** Horizontal scaling via stateless API routes; Redis caching layer.  
+- **Reliability:** 99.9% uptime; retry with exponential backoff for AI calls; centralized error logging.  
+- **Usability & Accessibility:** WCAG AA compliance; responsive design; clear error messages.  
+- **Compliance:** GDPR-style data privacy; secure storage of student records and files.
 
 ## 7. Constraints & Assumptions
-
-- **No Database**: Dashboard uses only `data.json`; real database integration is deferred.
-- **Node Version**: Requires Node.js >= 14.
-- **Next.js Version**: Built on Next.js 13+ App Router.
-- **Authentication**: Assumes availability of bcrypt or NextAuth.js at implementation time.
-- **Hosting**: Targets serverless or Node.js-capable hosting (e.g., Vercel, Netlify).
-- **Browser Support**: Modern evergreen browsers; no IE11 support required.
-
----
+- **Constraints:** Gemini API rate limits and costs; PostgreSQL availability; Redis must be provisioned.  
+- **Assumptions:** User roles are predefined and mutually exclusive. Deployment environment supports Docker. Environment variables (`.env`) manage secrets. All AI interactions go through a controlled service layer.
 
 ## 8. Known Issues & Potential Pitfalls
-
-- **Static Data Limitation**: `data.json` is only for demo. A real API or database will be needed to avoid stale data.
-  *Mitigation*: Define a clear interface for data fetching so swapping to a live endpoint is trivial.
-
-- **Global CSS Conflicts**: Using global styles can lead to unintended overrides.
-  *Mitigation*: Plan to migrate to CSS Modules or utility-first CSS in Phase 2.
-
-- **API Route Ambiguity**: Single `/api/auth/route.ts` handling both sign-up and sign-in could get complex.
-  *Mitigation*: Clearly branch on HTTP method (`POST /register` vs. `POST /login`) or split into separate files.
-
-- **Lack of Testing**: No test suite means regressions can slip in.
-  *Mitigation*: Build a minimal Jest + React Testing Library setup in an early iteration.
-
-- **Error Handling Gaps**: Client and server must handle edge cases (network failures, malformed input).
-  *Mitigation*: Define a standard error response schema and show user-friendly messages.
+- **AI Rate Limits:** Exceeding Gemini API quotas may cause failures.  
+  _Mitigation_: Implement client-side exponential backoff and server-side queuing.  
+- **ORM Migration:** Converting from Drizzle to Prisma requires careful data migration.  
+  _Mitigation_: Write migration scripts and test against staging data.  
+- **Cache Inconsistency:** Redis stale data could show outdated schedules.  
+  _Mitigation_: Use short TTLs and invalidate on updates.  
+- **File Storage Quotas:** Cloud storage costs can spike with heavy uploads.  
+  _Mitigation_: Enforce file size limits and archival policies.  
+- **Concurrent Edits:** Two Kurikulum users editing the same schedule may conflict.  
+  _Mitigation_: Implement optimistic locking or edit-locks in the API.
 
 ---
-
-This PRD should serve as the single source of truth for the AI model or any developer generating the next set of technical documents: Tech Stack Doc, Frontend Guidelines, Backend Structure, App Flow, File Structure, and IDE Rules. It contains all functional and non-functional requirements with no ambiguity, enabling seamless downstream development.
+This PRD provides a clear, unambiguous blueprint for the EduBot project. It describes what to build, what to postpone, the user journey, and all core technical details needed for the next phases of design and implementation.

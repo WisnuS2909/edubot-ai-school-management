@@ -1,90 +1,123 @@
-# Tech Stack Document
+# Tech Stack Document for EduBot AI-Powered School Management System
 
-This document explains the key technologies chosen for the **codeguide-starter** project. It’s written in everyday language so anyone—technical or not—can understand why each tool was picked and how it supports the application.
+This document outlines the technology choices made for the EduBot project, explaining each component in clear, everyday language. You don’t need a technical background to understand why we picked these tools and how they work together to deliver a modern, scalable, and secure school management system.
 
 ## 1. Frontend Technologies
-The frontend is everything the user sees and interacts with. For this project, we’ve used:
 
-- **Next.js (App Router)**
-  - A React framework that makes page routing, server-side rendering, and API routes very simple.
-  - Enhances user experience by pre-rendering pages on the server or at build time, leading to faster initial load.
-- **React 18**
-  - The underlying library for building user interfaces with reusable components.
-  - Provides a smooth, interactive experience thanks to its virtual DOM and modern hooks.
-- **TypeScript**
-  - A superset of JavaScript that adds types (labels for data).
-  - Helps catch errors early during development and makes the code easier to maintain.
-- **CSS (globals.css & theme.css)**
-  - **globals.css** applies base styles (fonts, colors, resets) across the entire app.
-  - **dashboard/theme.css** defines the look and feel specific to the dashboard area.
-  - This separation keeps styles organized and avoids accidental style conflicts.
+We chose a set of tools that make building user interfaces fast, consistent, and responsive across devices.
 
-By combining these tools, we have a clear structure (Next.js folders for pages and layouts), safer code (TypeScript), and flexible styling with vanilla CSS.
+- **Next.js (App Router)**  
+  A React-based framework that handles page routing, server rendering, and static site generation. It ensures:
+  - Fast page loads through server-side rendering (SSR) and smart caching
+  - Built-in routing that matches our folder structure
+  - Easy API route setup (no separate server)  
+
+- **TypeScript**  
+  A superset of JavaScript that adds type checking. It helps catch errors early and makes our code more predictable.  
+
+- **Tailwind CSS**  
+  A utility-first styling library that lets us build custom designs quickly without writing a lot of custom CSS.  
+
+- **Shadcn UI**  
+  A collection of ready-made React components (tables, forms, buttons, modals) styled with Tailwind. This accelerates building consistent, accessible interfaces for dashboards and forms.  
+
+- **Light/Dark Theme Support**  
+  Automatically switches UI between light and dark modes based on user preference, improving user comfort and accessibility.  
 
 ## 2. Backend Technologies
-The backend handles data, user accounts, and the logic behind the scenes. Our choices here are:
 
-- **Next.js API Routes**
-  - Allows us to write server-side code (`route.ts` files) alongside our frontend in the same project.
-  - Runs on Node.js, so we can handle requests like sign-up, sign-in, and data fetching in one place.
-- **Node.js Runtime**
-  - The JavaScript environment on the server that executes our API routes.
-- **bcrypt** (npm package)
-  - A library for hashing passwords securely before storing them.
-  - Ensures that even if someone got access to our data, raw passwords aren’t visible.
-- **(Optional) NextAuth.js or JWT**
-  - While this starter kit shows a custom authentication flow, it can easily integrate services like NextAuth.js for email-based login or JWT (JSON Web Tokens) for stateless sessions.
+On the server side, we handle data storage, business logic, and API endpoints to support the frontend.
 
-These components work together to receive user credentials, verify or store them securely, manage sessions or tokens, and deliver protected data back to the frontend.
+- **Next.js API Routes**  
+  Built directly into Next.js. Each file under `/app/api` becomes an endpoint (for example, `/api/jadwal`). We use middleware to enforce who can access which data.  
+
+- **Prisma ORM**  
+  A modern Object-Relational Mapping tool that connects our code to a PostgreSQL database. It provides:
+  - A typed schema (`schema.prisma`) for defining tables and relationships
+  - An auto-generated client for safe database queries in TypeScript  
+
+- **PostgreSQL**  
+  A reliable, feature-rich open-source database for storing users, schedules, grades, lesson plans (RPPs), chat messages, and more.  
+
+- **Authentication (NextAuth or JWT)**  
+  We support user sign-up/sign-in with three roles (KURIKULUM, GURU, SISWA). Roles are embedded in tokens (either NextAuth sessions or JWTs), enabling role-based access control (RBAC) on every API route and page.  
+
+- **Redis**  
+  An in-memory data store used for caching frequently accessed data (schedules, leaderboards) and managing session or rate-limit data for higher performance.  
 
 ## 3. Infrastructure and Deployment
-Infrastructure covers where and how we host the app, as well as how changes get delivered:
 
-- **Git & GitHub**
-  - Version control system (Git) and remote hosting (GitHub) keep track of all code changes and allow team collaboration.
-- **Vercel (or Netlify)**
-  - A popular hosting service optimized for Next.js, with one-click deployments and global content delivery.
-  - Automatically rebuilds and deploys the site whenever code is pushed to the main branch.
-- **GitHub Actions (CI/CD)**
-  - Automates tasks like linting (ESLint), formatting (Prettier), and running any tests you add.
-  - Ensures that only clean, tested code goes live.
+We set up a modern workflow for reliable code delivery, testing, and hosting.
 
-Together, these tools provide a reliable, scalable setup where every code change is tested and deployed quickly, with minimal manual work.
+- **Git & GitHub**  
+  Version control with feature branches, pull requests, and code reviews to keep changes organized and maintain high code quality.  
+
+- **Docker**  
+  Containerizes the entire application (frontend, backend, database) to ensure the same environment runs locally and in production.  
+
+- **CI/CD (GitHub Actions)**  
+  Automated pipelines that:
+  - Run tests on every pull request  
+  - Build and lint code to catch errors early  
+  - Deploy successful builds to our hosting platform  
+
+- **Hosting Platform (Vercel or Google Cloud)**  
+  - **Frontend & API**: Deployed on Vercel for seamless integration with Next.js, automatic SSL, and global edge caching.  
+  - **Database**: Hosted on a managed PostgreSQL service (e.g., Google Cloud SQL) for high availability and backups.  
+
+- **Environment Variable Management**  
+  Sensitive keys (database URLs, API secrets) are stored securely in environment variables—never in code.  
 
 ## 4. Third-Party Integrations
-While this starter kit is minimal by design, it already includes or can easily add:
 
-- **bcrypt**
-  - For secure password hashing (included as an npm dependency).
-- **NextAuth.js** (optional)
-  - A full-featured authentication library supporting email/password, OAuth, and more.
-- **Sentry or LogRocket** (optional)
-  - For real-time error tracking and performance monitoring in production.
+To add specialized features quickly, we integrate a few external services.
 
-These integrations help extend the app’s capabilities without building every feature from scratch.
+- **Gemini API (AI/ML Engine)**  
+  Powers AI features like schedule optimization, lesson plan generation, and chat assistant responses. We wrap calls in our own service module with retry logic (exponential backoff) for reliability.  
+
+- **Cloud Storage (Google Cloud Storage or Firebase Storage)**  
+  Stores uploaded files (lesson materials, assignments, RPP documents). Secure URLs and permissions ensure only authorized users can access files.  
+
+- **Push Notifications (FCM or WhatsApp API)**  
+  Sends real-time alerts to teachers, students, and parents about schedule changes, grade updates, or messages.  
+
+- **Analytics (e.g., Google Analytics or Plausible)**  
+  Tracks user engagement metrics to help improve the system over time.  
 
 ## 5. Security and Performance Considerations
-We’ve baked in several measures to keep users safe and the app running smoothly:
 
-Security:
-- Passwords are never stored in plain text—bcrypt hashes them with a random salt.
-- API routes can implement CSRF protection and input validation to block malicious requests.
-- Session tokens or cookies are marked secure and HttpOnly to prevent theft via JavaScript.
+We apply best practices to keep user data safe and ensure the application runs smoothly.
 
-Performance:
-- Server-side rendering (SSR) and static site generation (SSG) in Next.js deliver pages faster.
-- Code splitting and lazy-loaded components ensure users only download what they need.
-- Global CSS and theme files are small and cached by the browser for quick repeat visits.
+- **Authentication & Authorization**  
+  - Secure sign-in flows with JWT or NextAuth  
+  - Role-based access control (RBAC) on both API and UI layers  
 
-These strategies work together to give users a fast, secure experience every time.
+- **Data Protection**  
+  - HTTPS enforced on all endpoints  
+  - Database connection strings and API keys protected in environment variables  
+
+- **Performance Optimization**  
+  - Server-side rendering (SSR) for critical pages  
+  - Redis caching for heavy queries (schedules, leaderboards)  
+  - CDN edge caching via Vercel or Cloudflare for static assets  
+
+- **Error Handling & Logging**  
+  - Centralized error handler for APIs  
+  - Logging service (e.g., Sentry) to capture exceptions in production  
+
+- **Testing Strategy**  
+  - Unit tests for utility functions and services (AI calls, database queries)  
+  - Integration tests for API endpoints  
+  - End-to-end tests for key user flows (login, role-based navigation, file uploads)  
 
 ## 6. Conclusion and Overall Tech Stack Summary
-In building **codeguide-starter**, we chose technologies that:
 
-- Align with modern web standards (Next.js, React, TypeScript).
-- Provide a clear, file-based project structure for rapid onboarding.
-- Offer built-in support for server-side rendering, API routes, and static assets.
-- Emphasize security through password hashing, session management, and safe defaults.
-- Enable easy scaling and future enhancements via modular code and optional integrations.
+We selected each technology to meet the project’s goals of speed, security, and scalability:
 
-This stack strikes a balance between simplicity for newcomers and flexibility for experienced teams. It accelerates development of a secure authentication flow and a polished dashboard, while leaving room to plug in databases, test suites, and advanced features as the project grows.
+- **Next.js + React + TypeScript** for a modern, type-safe frontend with fast load times.  
+- **Tailwind CSS + Shadcn UI** for consistent, accessible design with minimal custom CSS.  
+- **Next.js API Routes + Prisma + PostgreSQL** for a unified codebase that handles frontend and backend seamlessly in TypeScript.  
+- **Redis, Gemini API, Cloud Storage, Notifications** to power real-time features, AI assistance, and rich user experiences.  
+- **Docker, GitHub Actions, Vercel/GCP** for reliable, repeatable deployments and developer efficiency.  
+
+Together, these technologies form a robust foundation for building and scaling EduBot’s AI-powered school management platform, ensuring that teachers, students, and curriculum planners all have a fast, secure, and intuitive experience.

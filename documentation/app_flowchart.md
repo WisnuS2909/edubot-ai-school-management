@@ -1,14 +1,23 @@
 flowchart TD
-  Start[Landing Page]
-  SignUpPage[Sign Up Page]
-  SignInPage[Sign In Page]
-  AuthAPI[Authentication API Endpoint]
-  DashboardPage[Dashboard Page]
-  Start -->|Select Sign Up| SignUpPage
-  Start -->|Select Sign In| SignInPage
-  SignUpPage -->|Submit Credentials| AuthAPI
-  SignInPage -->|Submit Credentials| AuthAPI
-  AuthAPI -->|Success| DashboardPage
-  AuthAPI -->|Error| SignUpPage
-  AuthAPI -->|Error| SignInPage
-  DashboardPage -->|Click Logout| Start
+    Start[Start] --> Auth[User Authentication]
+    Auth --> RoleDec{User Role}
+    RoleDec -->|Kurikulum| DashK[Dashboard Kurikulum]
+    RoleDec -->|Guru| DashG[Dashboard Guru]
+    RoleDec -->|Siswa| DashS[Dashboard Siswa]
+
+    DashK --> CurPlan[Curriculum Planning]
+    CurPlan --> Schedule[Scheduling Module]
+    Schedule --> Reports[Assessment & Analytics]
+
+    DashG --> ClassMng[Class Management]
+    ClassMng --> GradeMng[Grade Management]
+    GradeMng --> Reports
+
+    DashS --> Learn[Learning Materials]
+    Learn --> Progress[Progress Tracking]
+    Progress --> Chat[EduChat]
+
+    Reports --> Chat
+    Chat --> File[File Management]
+    File --> Integrate[Third-Party Integrations]
+    Integrate --> End[End]
